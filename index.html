@@ -51,12 +51,12 @@
         <img src="assets/logo-noir.webp" alt="SupraCar International — Import & Export" width="1024" height="310">
       </a>
       <nav class="main-nav" id="mainNav" aria-label="Navigation principale">
-        <a href="#accueil" class="active">Accueil</a>
-        <a href="#services">Nos expertises</a>
-        <a href="#vehicules">Véhicules</a>
-        <a href="#apropos">À propos</a>
-        <a href="#galerie">Galerie</a>
-        <a href="#contact">Contact</a>
+        <a href="index.html" class="active" data-nav="index">Accueil</a>
+        <a href="catalogue.html" data-nav="catalogue">Catalogue</a>
+        <a href="showroom.html" data-nav="showroom">Showroom</a>
+        <a href="services.html" data-nav="services">Services</a>
+        <a href="a-propos.html" data-nav="apropos">À propos</a>
+        <a href="contact.html" data-nav="contact">Contact</a>
       </nav>
       <a href="https://wa.me/22671455252?text=Bonjour%20SupraCar%2C%20je%20souhaite%20avoir%20plus%20d%27informations." class="btn btn-yellow nav-cta" target="_blank" rel="noopener">
         <svg class="icon"><use href="#i-whatsapp"/></svg> Écrivez-nous
@@ -77,7 +77,7 @@
           <h1>Le choix qui vous<br>accompagne <em>loin.</em></h1>
           <p>Votre véhicule, son style, sa technologie et vos fournitures : un seul partenaire pour avancer avec confiance.</p>
           <div class="hero-actions">
-            <a href="#vehicules" class="btn btn-yellow btn-lg">Découvrir nos véhicules <svg class="icon"><use href="#i-arrow"/></svg></a>
+            <a href="catalogue.html" class="btn btn-yellow btn-lg">Découvrir nos véhicules <svg class="icon"><use href="#i-arrow"/></svg></a>
             <a href="tel:+22671455252" class="btn btn-ghost btn-lg"><svg class="icon"><use href="#i-phone"/></svg> Nous appeler</a>
           </div>
           <div class="hero-proof">
@@ -109,6 +109,47 @@
       </div>
     </section>
 
+    <section class="quick-search" aria-label="Recherche rapide">
+      <div class="container">
+        <form class="quick-search-card" id="homeSearch">
+          <div class="quick-search-label"><span></span> RECHERCHE RAPIDE</div>
+          <div class="quick-search-fields">
+            <label>Mot-clé<input type="search" id="searchKeyword" placeholder="Modèle, marque, type..." autocomplete="off"></label>
+            <label>Catégorie<select id="searchCategory"><option value="">Toutes les catégories</option><option value="pickup">Pick-up</option><option value="berline">Berline</option><option value="suv">SUV</option><option value="citadine">Citadine</option></select></label>
+            <label>Couleur<select id="searchColor"><option value="">Toutes les couleurs</option><option value="blanc">Blanc</option><option value="gris">Gris</option></select></label>
+            <button type="submit" class="btn btn-yellow"><svg class="icon"><use href="#i-car"/></svg> Rechercher</button>
+          </div>
+          <p id="homeSearchStatus" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <section class="section category-showcase" id="categories">
+      <div class="container">
+        <div class="section-heading split-heading reveal">
+          <div>
+            <div class="eyebrow"><span></span> PAR CATÉGORIE</div>
+            <h2>Le bon véhicule<br><span class="muted">pour chaque route.</span></h2>
+          </div>
+          <p>Explorez notre sélection par silhouette et trouvez le modèle qui correspond à votre usage.</p>
+        </div>
+        <div class="category-stage reveal" data-category-stage>
+          <button type="button" class="category-arrow" data-category-prev aria-label="Catégorie précédente">‹</button>
+          <div class="category-vehicle category-prev"><img data-category-prev-img src="assets/toyota-hilux-showroom.jpg" alt=""></div>
+          <div class="category-vehicle category-active">
+            <span class="category-kicker" data-category-kicker>PICK-UP</span>
+            <img data-category-active-img src="assets/toyota-hilux-showroom.jpg" alt="Véhicule mis en avant">
+            <h3 data-category-name>Toyota Hilux</h3>
+            <p data-category-desc>Un pick-up polyvalent pour le travail comme pour l'évasion.</p>
+            <a href="catalogue.html" class="text-link">Voir la sélection <svg class="icon"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="category-vehicle category-next"><img data-category-next-img src="assets/toyota-rav4-showroom.jpg" alt=""></div>
+          <button type="button" class="category-arrow" data-category-next aria-label="Catégorie suivante">›</button>
+        </div>
+        <div class="category-pills" data-category-pills aria-label="Choisir une catégorie"></div>
+      </div>
+    </section>
+
     <section class="section services" id="services">
       <div class="container">
         <div class="section-heading split-heading reveal">
@@ -127,7 +168,7 @@
               <span class="service-icon"><svg class="icon"><use href="#i-car"/></svg></span>
               <h3>Automobile</h3>
               <p>Vente de véhicules, import &amp; export et recherche personnalisée. Nous vous aidons à choisir le modèle adapté à vos besoins et à votre budget.</p>
-              <a href="#contact" data-service="Automobile">Parler de votre projet <svg class="icon"><use href="#i-arrow"/></svg></a>
+              <a href="contact.html?service=Automobile" data-service="Automobile">Parler de votre projet <svg class="icon"><use href="#i-arrow"/></svg></a>
             </div>
           </article>
           <article class="service-card reveal">
@@ -138,7 +179,7 @@
               <span class="service-icon"><svg class="icon"><use href="#i-body"/></svg></span>
               <h3>Carrosserie</h3>
               <p>Tôlerie, peinture, rénovation et finitions pour redonner à votre véhicule son éclat.</p>
-              <a href="#contact" data-service="Carrosserie">Demander un conseil <svg class="icon"><use href="#i-arrow"/></svg></a>
+              <a href="contact.html?service=Carrosserie" data-service="Carrosserie">Demander un conseil <svg class="icon"><use href="#i-arrow"/></svg></a>
             </div>
           </article>
           <article class="service-card reveal">
@@ -149,7 +190,7 @@
               <span class="service-icon"><svg class="icon"><use href="#i-chip"/></svg></span>
               <h3>Électronique</h3>
               <p>Équipements embarqués, multimédia et accessoires pour une expérience de conduite plus connectée.</p>
-              <a href="#contact" data-service="Électronique">Équiper mon véhicule <svg class="icon"><use href="#i-arrow"/></svg></a>
+              <a href="contact.html?service=Électronique" data-service="Électronique">Équiper mon véhicule <svg class="icon"><use href="#i-arrow"/></svg></a>
             </div>
           </article>
           <article class="service-card service-large reveal">
@@ -160,7 +201,7 @@
               <span class="service-icon"><svg class="icon"><use href="#i-office"/></svg></span>
               <h3>Fourniture de bureau</h3>
               <p>Fournitures, consommables et petit matériel pour les particuliers, les entreprises et les administrations.</p>
-              <a href="#contact" data-service="Fourniture de bureau">Demander un devis <svg class="icon"><use href="#i-arrow"/></svg></a>
+              <a href="contact.html?service=Fourniture%20de%20bureau" data-service="Fourniture de bureau">Demander un devis <svg class="icon"><use href="#i-arrow"/></svg></a>
             </div>
           </article>
         </div>
@@ -310,8 +351,8 @@
         <a href="#accueil" class="brand footer-logo" aria-label="SupraCar, retour en haut"><img src="assets/logo-blanc.webp" alt="SupraCar International — Import & Export" width="1024" height="310"></a>
         <p>Le choix qui vous accompagne loin.<br>Automobile, carrosserie, électronique et fourniture de bureau à Ouagadougou.</p>
       </div>
-      <div class="footer-links"><h4>Navigation</h4><a href="#services">Nos expertises</a><a href="#vehicules">Véhicules</a><a href="#apropos">À propos</a><a href="#galerie">Galerie</a></div>
-      <div class="footer-links"><h4>Nos services</h4><a href="#contact" data-service="Automobile">Automobile</a><a href="#contact" data-service="Carrosserie">Carrosserie</a><a href="#contact" data-service="Électronique">Électronique</a><a href="#contact" data-service="Fourniture de bureau">Fourniture de bureau</a></div>
+      <div class="footer-links"><h4>Navigation</h4><a href="index.html">Accueil</a><a href="catalogue.html">Catalogue</a><a href="showroom.html">Showroom</a><a href="services.html">Services</a><a href="a-propos.html">À propos</a><a href="contact.html">Contact</a></div>
+      <div class="footer-links"><h4>Nos services</h4><a href="contact.html?service=Automobile">Automobile</a><a href="contact.html?service=Carrosserie">Carrosserie</a><a href="contact.html?service=Électronique">Électronique</a><a href="contact.html?service=Fourniture%20de%20bureau">Fourniture de bureau</a></div>
       <div class="footer-contact"><h4>Restons en contact</h4><a href="tel:+22671455252"><svg class="icon"><use href="#i-phone"/></svg> +226 71 45 52 52</a><a href="https://wa.me/22671455252" target="_blank" rel="noopener"><svg class="icon"><use href="#i-whatsapp"/></svg> WhatsApp</a><a href="https://web.facebook.com/supracar.international.bf" target="_blank" rel="noopener"><svg class="icon"><use href="#i-facebook"/></svg> Facebook</a><span><svg class="icon"><use href="#i-pin"/></svg> Ouagadougou, Burkina Faso</span></div>
     </div>
     <div class="container footer-bottom"><span>© <span id="year"></span> SupraCar International. Tous droits réservés.</span><span>Conçu pour aller plus loin.</span></div>

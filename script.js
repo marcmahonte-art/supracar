@@ -63,10 +63,12 @@ const vehicles = [
   }
 ];
 
-const vehicleGrid = document.getElementById('vehicleGrid');
-const filters = document.getElementById('catalogueFilters');
-const resultCount = document.getElementById('resultCount');
-const vehicleDialog = document.getElementById('vehicleDialog');
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+
+function normalize(value) {
+  return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
 
 function whatsappLink(message) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
@@ -76,6 +78,8 @@ function createVehicleCard(vehicle) {
   const card = document.createElement('article');
   card.className = 'vehicle-card';
   card.dataset.category = vehicle.category;
+  card.dataset.search = normalize(`${vehicle.name} ${vehicle.categoryLabel} ${vehicle.meta.join(' ')}`);
+  card.dataset.color = normalize(vehicle.meta.slice(-1)[0]);
   card.innerHTML = `
     <div class="vehicle-image">
       <img src="${vehicle.image}" alt="${vehicle.name} chez SupraCar" loading="lazy">
@@ -94,55 +98,233 @@ function createVehicleCard(vehicle) {
 }
 
 function renderVehicles(filter = 'all') {
+  const grid = $('#vehicleGrid');
+  if (!grid) return;
   const visibleVehicles = filter === 'all' ? vehicles : vehicles.filter(vehicle => vehicle.category === filter);
-  vehicleGrid.innerHTML = '';
-  visibleVehicles.forEach(vehicle => vehicleGrid.appendChild(createVehicleCard(vehicle)));
-  resultCount.textContent = `${visibleVehicles.length} véhicule${visibleVehicles.length > 1 ? 's' : ''}`;
+  grid.innerHTML = '';
+  visibleVehicles.forEach(vehicle => grid.appendChild(createVehicleCard(vehicle)));
+  const count = $('#resultCount');
+  if (count) count.textContent = `${visibleVehicles.length} véhicule${visibleVehicles.length > 1 ? 's' : ''}`;
 }
 
 function openVehicle(vehicle) {
-  document.getElementById('dialogImage').src = vehicle.image;
-  document.getElementById('dialogImage').alt = vehicle.name;
-  document.getElementById('dialogCategory').textContent = vehicle.categoryLabel;
-  document.getElementById('dialogTitle').textContent = vehicle.name;
-  document.getElementById('dialogDescription').textContent = vehicle.description;
-  document.getElementById('dialogTags').innerHTML = vehicle.tags.map(tag => `<span>${tag}</span>`).join('');
-  document.getElementById('dialogWhatsapp').href = whatsappLink(`Bonjour SupraCar, je suis intéressé(e) par le véhicule « ${vehicle.name} » présenté sur votre site. Est-il disponible ? Pouvez-vous me donner plus de détails ?`);
-  vehicleDialog.showModal();
+  const dialog = $('#vehicleDialog');
+  if (!dialog) return;
+  $('#dialogImage').src = vehicle.image;
+  $('#dialogImage').alt = vehicle.name;
+  $('#dialogCategory').textContent = vehicle.categoryLabel;
+  $('#dialogTitle').textContent = vehicle.name;
+  $('#dialogDescription').textContent = vehicle.description;
+  $('#dialogTags').innerHTML = vehicle.tags.map(tag => `<span>${tag}</span>`).join('');
+  $('#dialogWhatsapp').href = whatsappLink(`Bonjour SupraCar, je suis intéressé(e) par le véhicule « ${vehicle.name} » présenté sur votre site. Est-il disponible ? Pouvez-vous me donner plus de détails ?`);
+  dialog.showModal();
   document.body.classList.add('modal-open');
 }
 
-filters.addEventListener('click', event => {
-  const button = event.target.closest('.filter');
-  if (!button) return;
-  filters.querySelectorAll('.filter').forEach(filter => {
-    const isActive = filter === button;
-    filter.classList.toggle('active', isActive);
-    filter.setAttribute('aria-pressed', String(isActive));
-  });
-  renderVehicles(button.dataset.filter);
-});
-
 renderVehicles();
 
-// Menu mobile
-const menuToggle = document.getElementById('menuToggle');
-const mainNav = document.getElementById('mainNav');
-menuToggle.addEventListener('click', () => {
-  const isOpen = mainNav.classList.toggle('open');
-  menuToggle.setAttribute('aria-expanded', String(isOpen));
-  menuToggle.setAttribute('aria-label', isOpen ? 'Fermer le menu' : 'Ouvrir le menu');
-  menuToggle.innerHTML = `<svg class="icon"><use href="#${isOpen ? 'i-close' : 'i-menu'}"/></svg>`;
-});
-mainNav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
-  mainNav.classList.remove('open');
-  menuToggle.setAttribute('aria-expanded', 'false');
-  menuToggle.setAttribute('aria-label', 'Ouvrir le menu');
-  menuToggle.innerHTML = '<svg class="icon"><use href="#i-menu"/></svg>';
-}));
+const filters = $('#catalogueFilters');
+if (filters) {
+  filters.addEventListener('click', event => {
+    const button = event.target.closest('.filter');
+    if (!button || button.hasAttribute('data-filter-reset')) return;
+    $$('.filter[data-filter]', filters).forEach(filter => {
+      const isActive = filter === button;
+      filter.classList.toggle('active', isActive);
+      filter.setAttribute('aria-pressed', String(isActive));
+    });
+    renderVehicles(button.dataset.filter);
+  });
+  const reset = filters.querySelector('[data-filter-reset]');
+  if (reset) {
+    reset.addEventListener('click', () => {
+      $$('.filter[data-filter]', filters).forEach((filter, index) => {
+        const isActive = index === 0;
+        filter.classList.toggle('active', isActive);
+        filter.setAttribute('aria-pressed', String(isActive));
+      });
+      renderVehicles('all');
+    });
+  }
+}
 
-// Apparition des sections
-const revealItems = document.querySelectorAll('.reveal');
+const homeSearch = $('#homeSearch');
+if (homeSearch) {
+  homeSearch.addEventListener('submit', event => {
+    event.preventDefault();
+    const keyword = normalize($('#searchKeyword').value);
+    const category = $('#searchCategory').value;
+    const color = $('#searchColor').value;
+    let found = 0;
+    $$('#vehicleGrid .vehicle-card').forEach(card => {
+      const matchKeyword = !keyword || card.dataset.search.includes(keyword);
+      const matchCategory = !category || card.dataset.category === category;
+      const matchColor = !color || card.dataset.color.includes(color);
+      const visible = matchKeyword && matchCategory && matchColor;
+      card.hidden = !visible;
+      if (visible) found += 1;
+    });
+    $('#homeSearchStatus').textContent = `${found} véhicule${found > 1 ? 's' : ''} correspondent à votre recherche.`;
+    $('#vehicules').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+const categoryStage = $('[data-category-stage]');
+if (categoryStage) {
+  const categories = [
+    { name: 'Toyota Hilux', label: 'PICK-UP', image: 'assets/toyota-hilux-showroom.jpg', desc: 'Un pick-up polyvalent pour le travail comme pour l’évasion.' },
+    { name: 'Toyota Yaris', label: 'CITADINE', image: 'assets/toyota-yaris-showroom.jpg', desc: 'Une citadine agile pour vos déplacements urbains.' },
+    { name: 'Berline blanche', label: 'BERLINE', image: 'assets/berline-blanche-showroom.jpg', desc: 'Une silhouette élégante pour tous vos trajets.' },
+    { name: 'Toyota RAV4', label: 'SUV', image: 'assets/toyota-rav4-showroom.jpg', desc: 'De l’espace et du confort pour la route.' },
+    { name: 'Pick-up gris', label: 'UTILITAIRE', image: 'assets/pickup-gris-showroom.jpg', desc: 'Un véhicule robuste pour les usages professionnels.' }
+  ];
+  let activeIndex = 0;
+  const pillsHost = $('[data-category-pills]');
+  categories.forEach((category, index) => {
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'category-pill';
+    pill.textContent = category.label;
+    pill.addEventListener('click', () => { activeIndex = index; renderCategory(); });
+    pillsHost.appendChild(pill);
+  });
+  function renderCategory() {
+    const active = categories[activeIndex];
+    const prev = categories[(activeIndex - 1 + categories.length) % categories.length];
+    const next = categories[(activeIndex + 1) % categories.length];
+    $('[data-category-prev-img]').src = prev.image;
+    $('[data-category-active-img]').src = active.image;
+    $('[data-category-active-img]').alt = active.name;
+    $('[data-category-next-img]').src = next.image;
+    $('[data-category-kicker]').textContent = active.label;
+    $('[data-category-name]').textContent = active.name;
+    $('[data-category-desc]').textContent = active.desc;
+    $$('.category-pill').forEach((pill, index) => pill.classList.toggle('active', index === activeIndex));
+  }
+  $('[data-category-prev]').addEventListener('click', () => { activeIndex = (activeIndex - 1 + categories.length) % categories.length; renderCategory(); });
+  $('[data-category-next]').addEventListener('click', () => { activeIndex = (activeIndex + 1) % categories.length; renderCategory(); });
+  renderCategory();
+}
+
+const showroomImage = $('#showroomImage');
+if (showroomImage) {
+  let showroomIndex = 0;
+  let autoTimer = null;
+  const ticksHost = $('#showroomTicks');
+  vehicles.forEach((vehicle, index) => {
+    const tick = document.createElement('button');
+    tick.type = 'button';
+    tick.className = 'showroom-tick';
+    tick.setAttribute('aria-label', `Voir ${vehicle.name}`);
+    tick.addEventListener('click', () => { showroomIndex = index; renderShowroom(); });
+    ticksHost.appendChild(tick);
+  });
+  function renderShowroom() {
+    const vehicle = vehicles[showroomIndex];
+    showroomImage.src = vehicle.image;
+    showroomImage.alt = `${vehicle.name} chez SupraCar`;
+    $('#showroomCategory').textContent = vehicle.categoryLabel;
+    $('#showroomName').textContent = vehicle.name;
+    $('#showroomDescription').textContent = vehicle.description;
+    $$('.showroom-tick').forEach((tick, index) => tick.classList.toggle('active', index === showroomIndex));
+  }
+  function moveShowroom(direction) {
+    showroomIndex = (showroomIndex + direction + vehicles.length) % vehicles.length;
+    renderShowroom();
+  }
+  $('#showroomPrev').addEventListener('click', () => moveShowroom(-1));
+  $('#showroomNext').addEventListener('click', () => moveShowroom(1));
+  $('#showroomAuto').addEventListener('click', event => {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      event.currentTarget.classList.remove('active');
+      event.currentTarget.textContent = 'Lecture auto';
+    } else {
+      autoTimer = setInterval(() => moveShowroom(1), 5000);
+      event.currentTarget.classList.add('active');
+      event.currentTarget.textContent = 'Arrêter la lecture';
+    }
+  });
+  $$('.showroom-hotspot').forEach(hotspot => hotspot.addEventListener('click', () => {
+    $('#showroomTip').textContent = hotspot.dataset.tip;
+  }));
+  renderShowroom();
+
+  let configStep = 1;
+  const configForm = $('#configForm');
+  function renderConfigStep() {
+    $$('.config-step').forEach(step => step.classList.toggle('active', Number(step.dataset.configStep) === configStep));
+    $$('.config-progress i').forEach((bar, index) => bar.classList.toggle('active', index < configStep));
+    $('#configStepNumber').textContent = configStep;
+    $('#configBack').hidden = configStep === 1;
+    $('#configNext').hidden = configStep === 4;
+    $('#configSend').hidden = configStep !== 4;
+    $('#configError').textContent = '';
+  }
+  $('#configNext').addEventListener('click', () => {
+    const current = $(`.config-step[data-config-step="${configStep}"]`);
+    if (!current.querySelector('input:checked')) {
+      $('#configError').textContent = 'Veuillez sélectionner une option pour continuer.';
+      return;
+    }
+    configStep = Math.min(4, configStep + 1);
+    renderConfigStep();
+  });
+  $('#configBack').addEventListener('click', () => {
+    configStep = Math.max(1, configStep - 1);
+    renderConfigStep();
+  });
+  configForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(configForm);
+    const vehicle = vehicles[showroomIndex];
+    const text = `Bonjour SupraCar,\n\nJe souhaite préparer une demande dans le showroom.\n\nVéhicule : ${vehicle.name}\nMotorisation : ${data.get('motorisation') || ''}\nÉtat recherché : ${data.get('etat') || ''}\nBudget : ${data.get('budget') || ''}\nCouleur : ${data.get('couleur') || ''}`;
+    window.open(whatsappLink(text), '_blank', 'noopener');
+  });
+  renderConfigStep();
+}
+
+const contactForm = $('#contactForm');
+if (contactForm) {
+  const requestedService = new URLSearchParams(window.location.search).get('service');
+  if (requestedService) $('#serviceSelect').value = requestedService;
+  contactForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(contactForm);
+    const text = `Bonjour SupraCar,\n\nJe vous contacte pour : ${data.get('service')}.\n\nNom : ${String(data.get('nom')).trim()}\nTéléphone : ${String(data.get('telephone')).trim()}\n\n${String(data.get('message')).trim()}`;
+    window.open(whatsappLink(text), '_blank', 'noopener');
+  });
+}
+
+const menuToggle = $('#menuToggle');
+const mainNav = $('#mainNav');
+if (menuToggle && mainNav) {
+  const closeMenu = () => {
+    mainNav.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.setAttribute('aria-label', 'Ouvrir le menu');
+    menuToggle.innerHTML = '<svg class="icon"><use href="#i-menu"/></svg>';
+  };
+  menuToggle.addEventListener('click', () => {
+    const isOpen = mainNav.classList.toggle('open');
+    menuToggle.setAttribute('aria-expanded', String(isOpen));
+    menuToggle.setAttribute('aria-label', isOpen ? 'Fermer le menu' : 'Ouvrir le menu');
+    menuToggle.innerHTML = `<svg class="icon"><use href="#${isOpen ? 'i-close' : 'i-menu'}"/></svg>`;
+  });
+  mainNav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+  const currentPage = document.body.dataset.page || 'index';
+  $$('.main-nav a').forEach(link => link.classList.toggle('active', link.dataset.nav === currentPage));
+}
+
+const header = $('#siteHeader');
+if (header) {
+  const updateHeader = () => header.classList.toggle('scrolled', window.scrollY > 20);
+  window.addEventListener('scroll', updateHeader, { passive: true });
+  updateHeader();
+}
+
+const revealItems = $$('.reveal');
 if ('IntersectionObserver' in window) {
   const revealObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
@@ -151,71 +333,36 @@ if ('IntersectionObserver' in window) {
         revealObserver.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+  }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
   revealItems.forEach(item => revealObserver.observe(item));
 } else {
   revealItems.forEach(item => item.classList.add('visible'));
 }
 
-// Navigation active et état de l'en-tête
-const header = document.getElementById('siteHeader');
-const navLinks = [...mainNav.querySelectorAll('a')];
-const sections = navLinks.map(link => document.querySelector(link.getAttribute('href'))).filter(Boolean);
-function updateHeader() {
-  header.classList.toggle('scrolled', window.scrollY > 20);
-  let activeId = 'accueil';
-  sections.forEach(section => {
-    if (section.getBoundingClientRect().top <= 180) activeId = section.id;
-  });
-  navLinks.forEach(link => link.classList.toggle('active', link.getAttribute('href') === `#${activeId}`));
-}
-window.addEventListener('scroll', updateHeader, { passive: true });
-updateHeader();
+const lightbox = $('#lightbox');
+$$('.gallery-item').forEach(item => item.addEventListener('click', () => {
+  if (!lightbox) return;
+  $('#lightboxImage').src = item.dataset.image;
+  $('#lightboxImage').alt = item.dataset.caption;
+  $('#lightboxCaption').textContent = item.dataset.caption;
+  lightbox.showModal();
+  document.body.classList.add('modal-open');
+}));
 
-// Formulaire : ouverture de WhatsApp avec le message prérempli
-const contactForm = document.getElementById('contactForm');
-contactForm.addEventListener('submit', event => {
-  event.preventDefault();
-  const data = new FormData(contactForm);
-  const nom = String(data.get('nom')).trim();
-  const telephone = String(data.get('telephone')).trim();
-  const service = String(data.get('service'));
-  const message = String(data.get('message')).trim();
-  const text = `Bonjour SupraCar,\n\nJe vous contacte pour : ${service}.\n\nNom : ${nom}\nTéléphone : ${telephone}\n\n${message}`;
-  window.open(whatsappLink(text), '_blank', 'noopener');
-});
+const vehicleDialog = $('#vehicleDialog');
+const closeDialog = $('[data-close-dialog]');
+if (closeDialog && vehicleDialog) closeDialog.addEventListener('click', () => vehicleDialog.close());
+const closeLightbox = $('[data-close-lightbox]');
+if (closeLightbox && lightbox) closeLightbox.addEventListener('click', () => lightbox.close());
 
-// Présélection du service depuis les cartes et le pied de page
-document.querySelectorAll('[data-service]').forEach(link => {
-  link.addEventListener('click', () => {
-    const select = document.getElementById('serviceSelect');
-    select.value = link.dataset.service;
-  });
-});
-
-// Galerie et lightbox
-const lightbox = document.getElementById('lightbox');
-document.querySelectorAll('.gallery-item').forEach(item => {
-  item.addEventListener('click', () => {
-    document.getElementById('lightboxImage').src = item.dataset.image;
-    document.getElementById('lightboxImage').alt = item.dataset.caption;
-    document.getElementById('lightboxCaption').textContent = item.dataset.caption;
-    lightbox.showModal();
-    document.body.classList.add('modal-open');
-  });
-});
-
-// Fermeture des dialogues
-document.querySelector('[data-close-dialog]').addEventListener('click', () => vehicleDialog.close());
-document.querySelector('[data-close-lightbox]').addEventListener('click', () => lightbox.close());
-[vehicleDialog, lightbox].forEach(dialog => {
+[vehicleDialog, lightbox].filter(Boolean).forEach(dialog => {
   dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
   });
   dialog.addEventListener('close', () => {
-    if (!vehicleDialog.open && !lightbox.open) document.body.classList.remove('modal-open');
+    if (!vehicleDialog?.open && !lightbox?.open) document.body.classList.remove('modal-open');
   });
 });
 
-// Année du copyright
-document.getElementById('year').textContent = new Date().getFullYear();
+const year = $('#year');
+if (year) year.textContent = new Date().getFullYear();
